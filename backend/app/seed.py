@@ -5,6 +5,7 @@ from sqlalchemy import select
 from pwdlib import PasswordHash
 
 from .db import Resource, User
+from .pedagogy import seed_pedagogy
 
 RESOURCES = [
     ('video-1', 'Observer une vidéo, comprendre les signaux', 'Vidéo de démonstration : utilisez lecture, pause et retours arrière pour explorer la collecte.', 'Analyse des interactions', 'Débutant', 'video', 596.5, 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', ['interactions', 'vidéo', 'engagement']),
@@ -34,3 +35,5 @@ def seed(db):
             db.add(admin)
         admin.role = 'admin'
         db.commit()
+    seed_pedagogy(db)
+    db.commit()

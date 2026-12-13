@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import './algorithms.css'
+import './lab.css'
 
 type Model = { state: string; model: string; requested_revision: string; resolved_revision: string | null; device: string; error: string | null }
 type Parameter = { default: number; min: number; max: number; label: string; help: string }
@@ -8,7 +9,7 @@ type Algorithm = { id: string; name: string; family: string; version: string; su
 type Catalogue = { families: { id: string; name: string; description: string }[]; algorithms: Algorithm[] }
 type Result = { algorithm: string; effective_algorithm: string; fallback: boolean; version: string; elapsed_ms: number; reason: string; parameters: Record<string, number>; metadata: Record<string, unknown>; items: { id: string; title: string; score: number; kind: string }[] }
 
-export function Algorithms() {
+function AlgorithmCatalogue() {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null)
   const [family, setFamily] = useState('content'), [id, setId] = useState('tfidf')
   const [algorithm, setAlgorithm] = useState<Algorithm | null>(null)
@@ -72,3 +73,15 @@ export function Algorithms() {
     </> : <p role="status">Chargement de l’algorithme…</p>}</div></div>
   </section>
 }
+
+type LabResult = { algorithm: string; recommendations: { item_id: string; score: number | null; rank: number }[]; similarities: { item_id: string; score: number }[]; metrics: { precision_at_k: number; recall_at_k: number; catalog_coverage_at_k: number }; dataset: { users: number; items: number; interactions: number } }
+
+function ExperimentLab() {
+  const [algorithm, setAlgorithm] = useState('popularity'), [dataset, setDataset] = useState('synthetic'), [k, setK] = useState(3), [busy, setBusy] = useState(false), [result, setResult] = useState<LabResult | null>(null), [error, setError] = useState('')
+  const interactions = [{ user_id: 'u1', item_id: 'i1', rating: 5 }, { user_id: 'u1', item_id: 'i2', rating: 4 }, { user_id: 'u2', item_id: 'i2', rating: 5 }, { user_id: 'u2', item_id: 'i3', rating: 4 }, { user_id: 'u3', item_id: 'i1', rating: 4 }, { user_id: 'u3', item_id: 'i3', rating: 5 }]
+  const itemTexts = ['algèbre linéaire modèles', 'systèmes recommandation apprentissage', 'histoire patrimoine culture']
+  async function run(e: React.FormEvent) { e.preventDefault(); setBusy(true); setError(''); try { setResult(await api<LabResult>('/lab/experiment', { method: 'POST', body: JSON.stringify({ algorithm, user_id: 'u1', interactions, item_texts: itemTexts, k, epochs: 8, factors: 8, alpha: .6 }) })) } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
+  return <section className="detail lab-experiment"><span className="eyebrow">EXPERIMENTATION REPRODUCTIBLE</span><h2>Algorithms Lab — tester une hypothèse</h2><p className="muted small">Le calcul est exécuté par le backend sur un jeu synthétique explicite. Les résultats affichent les recommandations, similarités et métriques ; ils ne sont pas simulés.</p><form className="lab-controls" onSubmit={run}><label>Algorithme<select value={algorithm} onChange={e => setAlgorithm(e.target.value)}>{[['popularity', 'Popularity-based'], ['content', 'Content-Based Filtering'], ['user-cf', 'User-Based Collaborative Filtering'], ['item-cf', 'Item-Based Collaborative Filtering'], ['matrix-factorization', 'Matrix Factorization'], ['neural-cf', 'Neural Collaborative Filtering'], ['hybrid', 'Hybrid Recommendation']].map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label><label>Jeu de données<select value={dataset} onChange={e => setDataset(e.target.value)}><option value="synthetic">Synthétique pédagogique</option><option value="movielens">MovieLens · importer via API</option><option value="book-crossing">Book-Crossing · importer via API</option></select></label><label>K<input type="number" min="1" max="10" value={k} onChange={e => setK(Number(e.target.value))} /></label><button className="primary" disabled={busy}>{busy ? 'Calcul…' : 'Lancer l’expérience ↗'}</button></form>{error && <p className="alert">{error}</p>}{result && <div className="lab-result"><div className="lab-metrics"><strong>{result.metrics.precision_at_k}<small>Precision@K</small></strong><strong>{result.metrics.recall_at_k}<small>Recall@K</small></strong><strong>{result.metrics.catalog_coverage_at_k}<small>Couverture</small></strong></div><h3>Recommandations générées</h3><ol>{result.recommendations.map(item => <li key={item.item_id}><span>Rang {item.rank} · {item.item_id}</span><code>{item.score ?? '—'}</code></li>)}</ol>{result.similarities.length > 0 && <><h3>Similarités</h3><ul>{result.similarities.map(item => <li key={item.item_id}>{item.item_id} · {item.score}</li>)}</ul></>}<p className="muted small">Dataset : {result.dataset.users} utilisateurs · {result.dataset.items} items · {result.dataset.interactions} interactions.</p></div>}</section>
+}
+
+export function Algorithms() { return <><ExperimentLab /><AlgorithmCatalogue /></> }

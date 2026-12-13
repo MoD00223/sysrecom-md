@@ -70,6 +70,6 @@ def test_legacy_migration_keeps_data(tmp_path):
     with engine.connect() as connection:
         assert tuple(connection.execute(text("SELECT password_hash, role FROM users WHERE id='legacy'")).one()) == ('original-hash', 'learner')
         assert 'courses' in inspect(connection).get_table_names()
-        assert connection.execute(text('SELECT version_num FROM alembic_version')).scalar() == '0003'
+        assert connection.execute(text('SELECT version_num FROM alembic_version')).scalar() == '0004'
         assert connection.execute(text("SELECT created_at FROM learning_sessions WHERE id='old-session'")).scalar() is None
         assert connection.execute(text("SELECT COUNT(*) FROM interaction_events WHERE event_id='old-event'")).scalar() == 1

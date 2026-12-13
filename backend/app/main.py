@@ -23,6 +23,8 @@ from .storage import get_storage
 from .analytics import install_analytics
 from .recommender_routes import install_recommenders
 from .data_policy import policy, retention_loop
+from .pedagogy_routes import install_pedagogy
+from .lab_routes import install_lab
 
 passwords = PasswordHash.recommended()
 dummy_hash = passwords.hash('invalid-password-placeholder')
@@ -267,6 +269,8 @@ def create_app(database_url=None):
     install_recommenders(app, db_session, current_user, visible, public_resource)
     install_admin(app, db_session, current_user)
     install_analytics(app, db_session, current_user)
+    install_pedagogy(app, db_session, current_user)
+    install_lab(app, current_user)
     return app
 
 

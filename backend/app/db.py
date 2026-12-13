@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, String, UniqueConstraint, create_engine
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -102,6 +102,78 @@ class DataPolicy(Base):
     retention_days: Mapped[int] = mapped_column(default=90)
     enabled: Mapped[bool] = mapped_column(default=False)
     pseudonym_key: Mapped[str] = mapped_column(String)
+
+
+class Chapter(Base):
+    __tablename__ = 'chapters'
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    number: Mapped[int] = mapped_column(Integer, unique=True)
+    slug: Mapped[str] = mapped_column(String, unique=True)
+    title: Mapped[str] = mapped_column(String)
+    stage: Mapped[str] = mapped_column(String)
+    summary: Mapped[str] = mapped_column(Text)
+    objectives: Mapped[list] = mapped_column(JSON, default=list)
+    prerequisites: Mapped[list] = mapped_column(JSON, default=list)
+    introduction: Mapped[str] = mapped_column(Text)
+    theory: Mapped[str] = mapped_column(Text)
+    concepts: Mapped[list] = mapped_column(JSON, default=list)
+    formulas: Mapped[list] = mapped_column(JSON, default=list)
+    examples: Mapped[list] = mapped_column(JSON, default=list)
+    use_cases: Mapped[list] = mapped_column(JSON, default=list)
+    comparison: Mapped[list] = mapped_column(JSON, default=list)
+    strengths: Mapped[list] = mapped_column(JSON, default=list)
+    limitations: Mapped[list] = mapped_column(JSON, default=list)
+    python_code: Mapped[str] = mapped_column(Text)
+    lab: Mapped[dict] = mapped_column(JSON, default=dict)
+    exercises: Mapped[list] = mapped_column(JSON, default=list)
+    summary_points: Mapped[list] = mapped_column(JSON, default=list)
+    references: Mapped[list] = mapped_column(JSON, default=list)
+    published: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+
+
+class QuizQuestion(Base):
+    __tablename__ = 'quiz_questions'
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey('chapters.id'), index=True)
+    prompt: Mapped[str] = mapped_column(Text)
+    options: Mapped[list] = mapped_column(JSON, default=list)
+    correct_index: Mapped[int] = mapped_column(Integer)
+    explanation: Mapped[str] = mapped_column(Text)
+
+
+class ChapterProgress(Base):
+    __tablename__ = 'chapter_progress'
+    __table_args__ = (UniqueConstraint('user_id', 'chapter_id'),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey('chapters.id'), index=True)
+    percent: Mapped[int] = mapped_column(Integer, default=0)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_section: Mapped[str] = mapped_column(String, default='introduction')
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class QuizAttempt(Base):
+    __tablename__ = 'quiz_attempts'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey('chapters.id'), index=True)
+    score: Mapped[int] = mapped_column(Integer)
+    max_score: Mapped[int] = mapped_column(Integer)
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LibraryResource(Base):
+    __tablename__ = 'library_resources'
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    title: Mapped[str] = mapped_column(String)
+    description: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String)
+    level: Mapped[str] = mapped_column(String)
+    source: Mapped[str] = mapped_column(String)
+    url: Mapped[str] = mapped_column(String)
+    chapter_id: Mapped[str | None] = mapped_column(ForeignKey('chapters.id'), nullable=True)
 
 
 def database(url=None):
